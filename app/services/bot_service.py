@@ -20,7 +20,7 @@ class SQLBotService:
     def __init__(self, model_name=None):
         ollama_settings = config.settings.get("ollama", {})
         self.llm = OllamaLLM(
-            base_url=ollama_settings.get("base_url", "http://localhost:11434"),
+            base_url=ollama_settings.get("base_url", "http://localhost:007"),-----Give your local instead of 007
             model=model_name or ollama_settings.get("model", "llama3"),
             temperature=ollama_settings.get("temperature", 0)
         )

@@ -12,3 +12,4 @@ sentence-transformers
 pymongo
 pypdf
 python-docx
+pillow

@@ -340,7 +340,7 @@ def create_document_index(model: str, uploaded_files) -> None:
         st.success(f"Indexed {chunk_count} document chunks.")
     elif not errors:
         st.session_state.document_index_ready = False
-        st.warning("No text chunks were indexed from the uploaded documents.")
+        st.warning("No content chunks were indexed from the uploaded files.")
     for error in errors:
         st.session_state.document_index_ready = False
         st.error(error)
@@ -378,8 +378,11 @@ def render_sidebar(model: str, mode: str) -> None:
 
     if mode == "Document Assistant":
         uploaded_files = st.file_uploader(
-            "Upload Documents",
-            type=rag_settings.get("supported_file_types", ["txt", "md", "csv", "pdf", "docx"]),
+            "Upload Documents or Images",
+            type=rag_settings.get(
+                "supported_file_types",
+                ["txt", "md", "csv", "pdf", "docx", "png", "jpg", "jpeg", "tif", "tiff"],
+            ),
             accept_multiple_files=True,
             key="document_uploads",
         )
@@ -395,7 +398,7 @@ def render_sidebar(model: str, mode: str) -> None:
             if st.session_state.document_index_ready:
                 st.success("Document index is ready.")
             else:
-                st.caption("Click Create Document Index before asking document questions.")
+                st.caption("Click Create Document Index before asking document or image questions.")
 
     if st.button("Clear Chat", use_container_width=True):
         st.session_state[active_messages_key(mode)] = []
@@ -419,13 +422,13 @@ def render_header(model: str, mode: str) -> None:
     title = (
         "Ask business questions. Get database-backed answers."
         if mode == "SQL Assistant"
-        else "Ask document questions. Get grounded answers with sources."
+        else "Ask document and image questions. Get grounded analytical answers."
     )
     subtitle = (
         "Query SQL Server through a controlled assistant that retrieves approved schema context, "
         "validates generated SQL, executes read-only queries, and returns business-ready summaries."
         if mode == "SQL Assistant"
-        else "Upload business documents, index them into a vector store, and ask questions answered only from retrieved document context."
+        else "Upload business documents or visualizations, create an index, and ask questions answered only from retrieved semantic context."
     )
     st.markdown(
         f"""
@@ -468,7 +471,7 @@ def render_empty_state(mode: str) -> None:
     message = (
         "Start with a focused business question. The assistant keeps generated SQL internal and returns the result as a business answer."
         if mode == "SQL Assistant"
-        else "Upload a document from the sidebar. Once indexed, ask a question about the document content."
+        else "Upload a document or image from the sidebar. Once indexed, ask a question about its content."
     )
     st.markdown(
         f"""
@@ -539,7 +542,7 @@ with st.sidebar:
     st.markdown(
         """
         <div class="sidebar-brand">Enterprise SQL Assistant</div>
-        <div class="sidebar-copy">Natural language access to governed SQL Server insights.</div>
+        <div class="sidebar-copy">Natural language access to SQL, documents, and uploaded visualizations.</div>
         """,
         unsafe_allow_html=True,
     )
@@ -556,7 +559,7 @@ render_header(selected_model, selected_mode)
 st.markdown('<div class="chat-shell">', unsafe_allow_html=True)
 st.markdown('<div class="section-title">Ask a Question</div>', unsafe_allow_html=True)
 st.markdown(
-    '<div class="section-caption">Type a business question for SQL mode or a document question for Document Assistant mode.</div>',
+    '<div class="section-caption">Type a business question for SQL mode or a document/image question for Document Assistant mode.</div>',
     unsafe_allow_html=True,
 )
 
@@ -571,7 +574,7 @@ for message in messages:
         st.markdown(message["content"])
 
 typed_prompt = st.chat_input(
-    "Ask a business question..." if selected_mode == "SQL Assistant" else "Ask a question about uploaded documents..."
+    "Ask a business question..." if selected_mode == "SQL Assistant" else "Ask a question about uploaded documents or images..."
 )
 active_prompt = typed_prompt or st.session_state.pop("pending_prompt", None)
 

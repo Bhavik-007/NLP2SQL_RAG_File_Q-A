@@ -20,7 +20,7 @@ class MongoManager:
 
         try:
             client = MongoClient(
-                os.getenv("MONGODB_URI", mongo_settings.get("uri", "mongodb://localhost:27017")),
+                os.getenv("MONGODB_URI", mongo_settings.get("uri", "mongodb://localhost:007")),-----Give your local machine insated of 007
                 serverSelectionTimeoutMS=1500,
             )
             client.admin.command("ping")

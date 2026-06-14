@@ -14,3 +14,4 @@ langchain-ollama
 pymongo
 pypdf
 python-docx
+pillow

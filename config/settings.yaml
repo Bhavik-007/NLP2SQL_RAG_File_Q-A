@@ -19,7 +19,7 @@ database:
   # - TCP port: "tcp:localhost,1433"
   # - Remote/default instance: "tcp:SERVER_NAME,1433"
   server: "localhost"
-  database: "test"
+  database: "Jarvis_dev"
   driver: "ODBC Driver 17 for SQL Server"
   trusted_connection: "yes" # Enables Windows Authentication
   encrypt: "no"

@@ -3,7 +3,7 @@
 An enterprise-style Streamlit application that provides two assistant modes:
 
 - **SQL Assistant**: Ask natural language business questions and receive answers from Microsoft SQL Server without exposing generated SQL in the UI.
-- **Document Assistant**: Upload documents, create a vector index, and ask grounded questions against document content using Retrieval-Augmented Generation.
+- **Document Assistant**: Upload documents or images, create a vector index, and ask grounded questions against text content or image-derived analytical descriptions using Retrieval-Augmented Generation.
 
 The application uses local LLM inference through Ollama, SQL Server connectivity through SQLAlchemy and pyodbc, vector search through Qdrant with an in-memory fallback, and optional MongoDB persistence for document metadata and chat history.
 
@@ -15,9 +15,11 @@ The application uses local LLM inference through Ollama, SQL Server connectivity
 - YAML-driven database and RAG configuration
 - Streamlit enterprise-style UI
 - Ollama local model integration
-- Qdrant semantic retrieval for SQL schema and documents
-- Document upload and manual index creation
+- Qdrant semantic retrieval for SQL schema, documents, and image-derived knowledge
+- Document and image upload with manual index creation
 - Supported document types: TXT, MD, CSV, PDF, DOCX
+- Supported image types: PNG, JPG, JPEG, TIF, TIFF
+- Visualization analysis for charts, dashboards, maps, heatmaps, diagrams, plots, and infographics
 - Optional MongoDB metadata and chat history storage
 - Audit logging to both `logs/app.log` and `logs/app.csv`
 - SQL Server connection test utility
@@ -70,12 +72,13 @@ app/
     db_manager.py          # SQLAlchemy + pyodbc database execution
     vector_search.py       # SQL schema vector retrieval
     document_loader.py     # Document text extraction and chunking
+    image_analyzer.py      # Ollama vision-based image analysis
     document_vector_store.py # Document vector indexing/search
     mongo_manager.py       # Optional MongoDB persistence
 
   services/
     bot_service.py         # NLP-to-SQL orchestration
-    rag_service.py         # Document RAG orchestration
+    rag_service.py         # Document and image RAG orchestration
 
   ui/
     main.py                # Streamlit application
@@ -143,7 +146,7 @@ Example:
 ```yaml
 database:
   server: "localhost"
-  database: "test"
+  database: "Jarvis_dev"
   driver: "ODBC Driver 17 for SQL Server"
   trusted_connection: "yes"
   encrypt: "no"
@@ -255,16 +258,16 @@ To add another SQL table, add it to this file with:
 
 Restart Streamlit after changing table config.
 
-## Document Assistant Flow
+## Document And Image Assistant Flow
 
 ```text
-Upload document
+Upload document or image
  -> Click Create Document Index
- -> Extract text
+ -> Extract text or analyze visualization with Ollama vision
  -> Split into chunks
  -> Create embeddings
  -> Store chunks in Qdrant or memory fallback
- -> Ask document question
+ -> Ask document or image question
  -> Retrieve relevant chunks
  -> Generate grounded answer using Ollama
  -> Optionally save metadata/history to MongoDB
@@ -275,6 +278,21 @@ Supported document types:
 ```text
 txt, md, csv, pdf, docx
 ```
+
+Supported image types:
+
+```text
+png, jpg, jpeg, tif, tiff
+```
+
+Image analysis is designed for:
+
+```text
+business charts, data visualizations, graphs, dashboards, spatial maps, heatmaps,
+engineering diagrams, scientific plots, and infographics
+```
+
+For images, the app generates a semantic description that captures visualization type, visible labels, trends, outliers, analytical insights, and limitations.
 
 For scanned PDFs, text extraction may fail because OCR is not currently included. Convert scanned PDFs to searchable text PDFs or add an OCR pipeline.
 
@@ -290,7 +308,11 @@ rag:
   chunk_size: 900
   chunk_overlap: 150
   top_k: 4
-  supported_file_types: ["txt", "md", "csv", "pdf", "docx"]
+  supported_file_types: ["txt", "md", "csv", "pdf", "docx", "png", "jpg", "jpeg", "tif", "tiff"]
+
+image_analysis:
+  vision_model: "llava"
+  timeout_seconds: 120
 
 mongodb:
   uri: "mongodb://localhost:27017"
@@ -304,7 +326,7 @@ mongodb:
 Qdrant is used for:
 
 - SQL schema semantic retrieval
-- document chunk vector search
+- document and image-derived chunk vector search
 
 Start Qdrant with Docker:
 
@@ -321,13 +343,14 @@ If Qdrant is not running:
 
 MongoDB is optional. It stores:
 
-- uploaded document metadata
+- uploaded document and image metadata
 - document assistant chat history
 
 Start MongoDB locally or update:
 
 ```env
-MONGODB_URI=mongodb://localhost:007
+MONGODB_URI=mongodb://localhost:27017
+OLLAMA_VISION_MODEL=llava
 ```
 
 If MongoDB is unavailable, the app continues running and skips persistence.
@@ -346,8 +369,11 @@ Start Ollama and ensure your model is available:
 
 ```powershell
 ollama pull llama3
+ollama pull llava
 ollama serve
 ```
+
+`llama3` is used for text answering. `llava` is used for image and visualization analysis. You can change the vision model in `config/rag_settings.yaml`.
 
 ## Audit Logging
 
@@ -378,7 +404,7 @@ SQL_TRUSTED_CONNECTION=yes
 SQL_ENCRYPT=no
 SQL_TRUST_SERVER_CERTIFICATE=yes
 SQL_CONNECTION_TIMEOUT=5
-MONGODB_URI=mongodb://localhost:007
+MONGODB_URI=mongodb://localhost:27017
 ```
 
 ## Example SQL Assistant Questions
@@ -401,6 +427,17 @@ What is the candidate's education background?
 List the key skills mentioned in the document.
 What are the important dates in this document?
 What experience is described in the document?
+```
+
+After uploading and indexing an image or visualization:
+
+```text
+What type of visualization is this?
+What are the main trends in this chart?
+Summarize the key insights from this dashboard.
+Are there any outliers or anomalies?
+What business conclusion can be drawn from this heatmap?
+Explain this engineering diagram.
 ```
 
 ## Troubleshooting
@@ -447,6 +484,17 @@ Fix:
 - Convert PDF to text
 - Add OCR support in a future enhancement
 
+### Image analysis fails
+
+Confirm Ollama is running and the configured vision model exists:
+
+```powershell
+ollama pull llava
+ollama list
+```
+
+Then retry `Create Document Index` from the Streamlit sidebar.
+
 ### App imports fail with `No module named app`
 
 Run from project root:
@@ -459,7 +507,7 @@ Run from project root:
 
 Recommended next enhancements:
 
-- Add OCR for scanned PDFs
+- Add OCR for scanned PDFs and image text extraction
 - Add user authentication
 - Add role-based table access
 - Add SQL query preview for admins only
@@ -474,7 +522,8 @@ Recommended next enhancements:
 The application currently supports:
 
 - SQL Assistant against SQL Server
-- Document Assistant with manual document indexing
+- Document Assistant with manual document and image indexing
+- Image recognition and visualization analysis through Ollama vision models
 - Local Ollama LLM
 - Qdrant with fallback behavior
 - Optional MongoDB persistence

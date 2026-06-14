@@ -3,6 +3,7 @@ from langchain_ollama import OllamaLLM
 from app.core.config import config
 from app.engine.document_loader import DocumentLoader
 from app.engine.document_vector_store import DocumentVectorStore
+from app.engine.image_analyzer import ImageAnalyzer
 from app.engine.mongo_manager import MongoManager
 
 
@@ -13,7 +14,7 @@ class RAGService:
         ollama_settings = config.settings.get("ollama", {})
         rag_settings = config.rag_settings.get("rag", {})
         self.llm = OllamaLLM(
-            base_url=ollama_settings.get("base_url", "http://localhost:11434"),
+            base_url=ollama_settings.get("base_url", "http://localhost:007"),----Give your local DB instead of 007
             model=model_name or ollama_settings.get("model", "llama3"),
             temperature=ollama_settings.get("temperature", 0),
         )
@@ -21,6 +22,7 @@ class RAGService:
             chunk_size=rag_settings.get("chunk_size", 900),
             chunk_overlap=rag_settings.get("chunk_overlap", 150),
         )
+        self.image_analyzer = ImageAnalyzer()
         self.vector_store = DocumentVectorStore()
         self.mongo = MongoManager()
         self.top_k = rag_settings.get("top_k", 4)
@@ -34,10 +36,13 @@ class RAGService:
         for uploaded_file in uploaded_files or []:
             try:
                 content = uploaded_file.getvalue()
-                chunks = self.loader.load_file(uploaded_file.name, content)
+                if self.image_analyzer.can_analyze(uploaded_file.name):
+                    chunks = self.image_analyzer.analyze_file(uploaded_file.name, content)
+                else:
+                    chunks = self.loader.load_file(uploaded_file.name, content)
                 if not chunks:
                     raise ValueError(
-                        "No extractable text found. If this is a scanned PDF, OCR is required before upload."
+                        "No extractable content found. If this is a scanned PDF, OCR is required before upload."
                     )
                 chunk_count = self.vector_store.add_chunks(chunks)
                 if not chunk_count:
@@ -86,7 +91,7 @@ class RAGService:
             for item in contexts
         )
         return (
-            "You are an enterprise document assistant. Answer only from the provided document context. "
+            "You are an enterprise RAG assistant. Answer only from the provided document or image-derived context. "
             "If the answer is not present in the context, say that the uploaded documents do not contain enough information. "
             "Do not start with phrases like 'According to the provided documents'. "
             "Do not include source lines, chunk IDs, filenames, or citations in the final answer.\n\n"
