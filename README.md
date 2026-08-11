@@ -27,7 +27,6 @@ The application uses local LLM inference through Ollama, SQL Server connectivity
 
 ## High-Level Architecture
 
-```text
 User
  |
  | Streamlit UI
@@ -57,7 +56,6 @@ SQLBotService              RAGService
              |
              v
         SQL Server
-```
 
 ## Project Structure
 
